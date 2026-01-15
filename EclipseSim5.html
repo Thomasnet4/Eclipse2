@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eclipse Geometry Simulator</title>
+    <style>
+        body { 
+            margin: 0; 
+            background-color: #0a0a0a; 
+            color: white; 
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #ui {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            width: 350px;
+            z-index: 10;
+            margin-bottom: 20px;
+        }
+
+        .slider-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #bbb; font-size: 14px; }
+        .val { float: right; color: #00ffcc; font-weight: bold; }
+        input { width: 100%; cursor: pointer; }
+
+        #display-area {
+            position: relative;
+            width: 800px;
+            height: 400px;
+            background: #000;
+            border: 2px solid #222;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .planet {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            transition: top 0.2s ease-out, left 0.2s ease-out;
+        }
+
+        #sun { width: 120px; height: 120px; background: yellow; color: black; right: 50px; top: 140px; box-shadow: 0 0 50px orange; }
+        #earth { width: 80px; height: 80px; background: green; color: white; left: 50px; top: 160px; }
+        #moon { width: 30px; height: 30px; background: gray; color: white; border: 1px solid white; }
+
+        #status-box {
+            margin-top: 20px;
+            padding: 15px;
+            width: 350px;
+            text-align: center;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .total { background: #4a0000; color: #ff5555; border: 2px solid #ff0000; }
+        .annular { background: #4a4a00; color: #ffff55; border: 2px solid #ffff00; }
+        .none { background: #222; color: #777; border: 2px solid #444; }
+        
+        .shadow-line {
+            position: absolute;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            top: 200px;
+            left: 130px;
+            width: 580px;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <div class="slider-group">
+            <label>Orbital Tilt: <span id="tiltVal" class="val">5</span>°</label>
+            <input type="range" id="tilt" min="0" max="100" value="50">
+        </div>
+
+        <div class="slider-group">
+            <label>Moon Distance: <span id="distVal" class="val">200</span>px</label>
+            <input type="range" id="dist" min="120" max="350" value="200">
+        </div>
+    </div>
+
+    <div id="display-area">
+        <div class="shadow-line"></div>
+        <div id="sun" class="planet">SUN</div>
+        <div id="earth" class="planet">EARTH</div>
+        <div id="moon" class="planet">MOON</div>
+    </div>
+
+    <div id="status-box" class="none">No Eclipse</div>
+
+    <script>
+        const tiltSlider = document.getElementById('tilt');
+        const distSlider = document.getElementById('dist');
+        const tiltVal = document.getElementById('tiltVal');
+        const distVal = document.getElementById('distVal');
+        
+        const moon = document.getElementById('moon');
+        const statusBox = document.getElementById('status-box');
+
+        function update() {
+            // Get values
+            const tilt = parseInt(tiltSlider.value);
+            const dist = parseInt(distSlider.value);
+
+            // Update UI Numbers
+            // Mapping 0-100 slider to -5 to 5 degree visual tilt
+            const displayTilt = ((tilt - 50) / 10).toFixed(1);
+            tiltVal.innerText = displayTilt;
+            distVal.innerText = dist;
+
+            // Update Moon Position
+            // Earth is at x=50. We add distance to that.
+            // Center y is 200. We add tilt offset to that.
+            const xPos = 50 + 40 + dist; // 50(earth left) + 40(earth radius) + dist
+            const yOffset = (tilt - 50) * 1.5; // Visual vertical offset
+            const yPos = 200 + yOffset;
+
+            moon.style.left = xPos + 'px';
+            moon.style.top = (yPos - 15) + 'px'; // -15 to center the 30px moon
+
+            // Logic for Eclipse State
+            // 1. Is it aligned (Tilt near 0)?
+            const isAligned = Math.abs(tilt - 50) < 5;
+            
+            if (isAligned) {
+                // 2. Is it Total or Annular?
+                // Closer moon (low distance) = Total
+                // Far moon (high distance) = Annular
+                if (dist < 220) {
+                    statusBox.innerText = "Total Solar Eclipse";
+                    statusBox.className = "total";
+                    moon.style.width = "40px"; // Visual feedback: Moon looks bigger
+                    moon.style.height = "40px";
+                } else {
+                    statusBox.innerText = "Annular Solar Eclipse";
+                    statusBox.className = "annular";
+                    moon.style.width = "25px"; // Visual feedback: Moon looks smaller
+                    moon.style.height = "25px";
+                }
+            } else {
+                statusBox.innerText = "No Eclipse (Moon passes above/below)";
+                statusBox.className = "none";
+                moon.style.width = "30px";
+                moon.style.height = "30px";
+            }
+        }
+
+        // Listeners for instant slider updates
+        tiltSlider.oninput = update;
+        distSlider.oninput = update;
+
+        // Initialize
+        update();
+    </script>
+</body>
+</html>
